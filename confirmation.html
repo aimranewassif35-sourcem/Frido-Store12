@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ConfirmationCommande – FridoStore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Segoe UI",sans-serif;
+}
+body{
+  background:var(--bg);
+  color:#e5e7eb;
+  min-height:100vh;
+}
+header{
+  background:var(--card);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 20px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.logo{
+  font-size:24px;
+  font-weight:900;
+  color:var(--primary);
+}
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  border:none;
+  padding:8px 14px;
+  border-radius:10px;
+  font-weight:800;
+  cursor:pointer;
+  margin-left:6px;
+}
+.container{
+  max-width:520px;
+  margin:30px auto;
+  background:var(--card);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.5);
+}
+h2{
+  color:var(--primary);
+  text-align:center;
+  margin-bottom:14px;
+}
+.cartItem{
+  padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.btn{
+  width:100%;
+  padding:12px;
+  margin-top:14px;
+  border-radius:20px;
+  border:none;
+  font-weight:800;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+}
+.successBox{
+  text-align:center;
+  padding:30px 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore</div>
+  <div>
+    <button onclick="goHome()">🏠 Boutique</button>
+    <button onclick="goProfile()">👤 Profil</button>
+  </div>
+</header>
+
+<div class="container" id="confirmationContainer"></div>
+
+<script>
+// ===== DATA =====
+const confirmationContainer = document.getElementById("confirmationContainer");
+
+const currentCart = JSON.parse(localStorage.getItem("panier")) || [];
+const checkoutInfo = JSON.parse(localStorage.getItem("checkoutInfo")) || {};
+let allOrders = JSON.parse(localStorage.getItem("orders")) || [];
+const pendingOrder = JSON.parse(localStorage.getItem("pendingOrder"));
+const whatsAppConfirmed = localStorage.getItem("whatsAppConfirmed");
+
+// ===== RETURN FROM WHATSAPP =====
+if(whatsAppConfirmed && pendingOrder){
+  pendingOrder.items.forEach(item=>{
+    allOrders.push({
+      productName:item.name,
+      productPrice:item.price,
+      userName:pendingOrder.userName,
+      userEmail:pendingOrder.userEmail,
+      userPhone:pendingOrder.userPhone,
+      orderDate:new Date().toLocaleString(),
+      status:"confirmée"
+    });
+  });
+
+  localStorage.setItem("orders",JSON.stringify(allOrders));
+  localStorage.removeItem("pendingOrder");
+  localStorage.removeItem("panier");
+  localStorage.removeItem("checkoutInfo");
+  localStorage.removeItem("whatsAppConfirmed");
+
+  confirmationContainer.innerHTML = `
+    <div class="successBox">
+      <h2>✅ Commande Confirmée</h2>
+      <p>Votre commande a été envoyée avec succès 🙏</p>
+      <button class="btn" onclick="goHome()">Retour à l'accueil</button>
+    </div>
+  `;
+}else{
+  renderConfirmation();
+}
+
+// ===== DISPLAY CONFIRMATION =====
+function renderConfirmation(){
+  if(currentCart.length === 0){
+    confirmationContainer.innerHTML = `
+      <div class="successBox">
+        <h2>🛒 Panier vide</h2>
+        <button class="btn" onclick="goHome()">Retour boutique</button>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `<h2>🧾 Détails de la Commande</h2>`;
+  currentCart.forEach((item,index)=>{
+    html += `
+      <div class="cartItem">
+        ${index+1}. ${item.name} - ${item.price} DH
+      </div>
+    `;
+  });
+
+  html += `
+    <p style="margin-top:10px">
+      👤 ${checkoutInfo.userName}<br>
+      📧 ${checkoutInfo.userEmail}<br>
+      📞 ${checkoutInfo.userPhone}
+    </p>
+    <button class="btn" onclick="confirmViaWhatsApp()">💬 Confirmer via WhatsApp</button>
+  `;
+
+  confirmationContainer.innerHTML = html;
+}
+
+// ===== WHATSAPP =====
+function confirmViaWhatsApp(){
+  const whatsAppNumber = "212640332308";
+
+  localStorage.setItem("pendingOrder",JSON.stringify({
+    items:currentCart,
+    userName:checkoutInfo.userName,
+    userEmail:checkoutInfo.userEmail,
+    userPhone:checkoutInfo.userPhone
+  }));
+
+  localStorage.setItem("whatsAppConfirmed","true");
+
+  const productList = currentCart
+    .map((p,i)=>`${i+1}. ${p.name} (${p.price} DH)`)
+    .join("%0A");
+
+  const message = `
+Bonjour, je confirme ma commande chez FridoStore.
+
+Nom: ${checkoutInfo.userName}
+Email: ${checkoutInfo.userEmail}
+Téléphone: ${checkoutInfo.userPhone}
+
+Produits:
+${productList}
+
+Merci.
+`;
+
+  window.open(
+    `https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(message)}`,
+    "_blank"
+  );
+}
+
+// ===== NAV =====
+function goHome(){ location.href="index.html"; }
+function goProfile(){ location.href="profil.html"; }
+</script>
+
+
+
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Checkout – FridoStore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Segoe UI",sans-serif;
+}
+body{
+  background:var(--bg);
+  color:#e5e7eb;
+  min-height:100vh;
+}
+header{
+  background:var(--card);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 20px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  position:sticky;
+  top:0;
+}
+.logo{
+  font-size:24px;
+  font-weight:900;
+  color:var(--primary);
+}
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+  border:none;
+  padding:8px 14px;
+  border-radius:10px;
+  font-weight:800;
+  cursor:pointer;
+  margin-left:6px;
+}
+.container{
+  max-width:600px;
+  margin:30px auto;
+  background:var(--card);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.5);
+}
+h2{
+  color:var(--primary);
+  text-align:center;
+  margin-bottom:12px;
+}
+input{
+  width:100%;
+  padding:12px;
+  margin-bottom:12px;
+  border-radius:12px;
+  border:none;
+  background:#1e293b;
+  color:white;
+}
+#checkoutCartList{
+  max-height:200px;
+  overflow-y:auto;
+  margin-bottom:12px;
+}
+.cartItem{
+  padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.btn{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:20px;
+  border:none;
+  font-weight:800;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore</div>
+  <div>
+    <button onclick="goHome()">🏠 Boutique</button>
+    <button onclick="goProfile()">👤 Profil</button>
+  </div>
+</header>
+
+<div class="container">
+  <h2>🛒 Checkout</h2>
+
+  <div id="checkoutCartList"></div>
+
+  <input id="checkoutNameInput" type="text" placeholder="Nom complet">
+  <input id="checkoutEmailInput" type="email" placeholder="Email">
+  <input id="checkoutPhoneInput" type="text" placeholder="Numéro de téléphone">
+
+  <button class="btn" onclick="confirmCheckout()">✅ Confirmer Achat</button>
+</div>
+
+<script>
+// ===== DATA =====
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+let cartItems = JSON.parse(localStorage.getItem("panier")) || [];
+
+// ===== SECURITY =====
+if(!currentUser){
+  alert("Veuillez vous connecter");
+  location.href = "index.html";
+}
+
+// ===== DISPLAY CART =====
+function displayCheckoutCart(){
+  const cartDiv = document.getElementById("checkoutCartList");
+  cartDiv.innerHTML = "";
+
+  const userCart = cartItems.filter(
+    item => item.user === currentUser.name
+  );
+
+  if(userCart.length === 0){
+    cartDiv.innerHTML = "<p>Panier vide.</p>";
+    return;
+  }
+
+  userCart.forEach((item,index)=>{
+    cartDiv.innerHTML += `
+      <div class="cartItem">
+        ${index+1}. ${item.name} - ${item.price} DH
+      </div>
+    `;
+  });
+}
+displayCheckoutCart();
+
+// ===== CONFIRM CHECKOUT =====
+function confirmCheckout(){
+  const userName = document.getElementById("checkoutNameInput").value.trim();
+  const userEmail = document.getElementById("checkoutEmailInput").value.trim();
+  const userPhone = document.getElementById("checkoutPhoneInput").value.trim();
+
+  if(!userName || !userEmail || !userPhone){
+    alert("Veuillez remplir tous les champs");
+    return;
+  }
+
+  const userCart = cartItems.filter(
+    item => item.user === currentUser.name
+  );
+
+  if(userCart.length === 0){
+    alert("Panier vide");
+    return;
+  }
+
+  // 🔑 نفس المفاتيح اللي كتستعمل confirmation
+  localStorage.setItem("checkoutInfo", JSON.stringify({
+    userName,
+    userEmail,
+    userPhone
+  }));
+
+  // نخلي غير منتجات المستخدم
+  localStorage.setItem("panier", JSON.stringify(userCart));
+
+  location.href = "confirmation.html";
+}
+
+// ===== NAV =====
+function goHome(){ location.href="index.html"; }
+function goProfile(){ location.href="profil.html"; }
+</script>
+
+</body>
+</html>

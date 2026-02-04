@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel – Frido Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--primary:#38f8d4;--secondary:#2CB1A0;--bg:#0f172a;--card:#020617;}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif;}
+body{background:var(--bg);color:#e5e7eb;padding:40px;}
+header{background:#020617;padding:16px 40px;display:flex;justify-content:space-between;align-items:center;border-radius:16px;margin-bottom:40px;}
+header button{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#020617;border:none;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer;transition:all .2s ease;}
+header button:active{transform:scale(1.1);}
+.logo{font-size:26px;font-weight:900;color:var(--primary);}
+.container{max-width:1100px;margin:auto;}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:25px;margin-bottom:30px;}
+.card h2{color:var(--primary);margin-bottom:20px;}
+input{width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:none;outline:none;}
+.addBtn{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#020617;border:none;padding:10px;border-radius:12px;font-weight:900;cursor:pointer;width:100%;transition: transform 0.2s ease;}
+.addBtn.addAnimation{animation:bounceAdd 0.4s ease forwards;}
+@keyframes bounceAdd{0%{transform: scale(1);}50%{transform: scale(1.2);}100%{transform: scale(1);}}
+.product{display:flex;justify-content:space-between;align-items:center;background:#020617;padding:14px;border-radius:12px;margin-bottom:10px;}
+.product span{color:var(--primary);font-weight:700;}
+.product button{background:red;border:none;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;}
+.previewBox{text-align:center;margin-top:10px;}
+.previewBox img{max-width:200px;border-radius:12px;margin-top:8px;border:1px solid rgba(255,255,255,.1);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FridoStore – Admin</div>
+  <div style="display:flex;gap:10px">
+    <button onclick="goProfile()">👤 Profil</button>
+    <button onclick="logout()">🚪 Déconnexion</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>➕ Ajouter un produit</h2>
+    <input id="pName" placeholder="Nom du produit">
+    <input id="pPrice" type="number" placeholder="Prix (DH)">
+    <input id="pImg" placeholder="Lien direct image" oninput="showPreview()">
+    <div class="previewBox" id="previewBox"></div>
+    <button class="addBtn" onclick="addProduct(this)">Ajouter</button>
+  </div>
+
+  <div class="card">
+    <h2>📦 Produits existants</h2>
+    <div id="productList"></div>
+  </div>
+</div>
+
+<script>
+// ===== SECURITY =====
+const user = JSON.parse(localStorage.getItem("currentUser"));
+if(!user || user.email!=="aimranewassif35@gmail.com"){
+  alert("⛔ Accès refusé");
+  location.href="index.html";
+}
+
+// ===== PRODUCTS =====
+let products = JSON.parse(localStorage.getItem("products"))||[];
+function saveProducts(){localStorage.setItem("products",JSON.stringify(products)); renderProducts();}
+function renderProducts(){
+  const box = document.getElementById("productList");
+  box.innerHTML="";
+  if(products.length===0){box.innerHTML="<p>Aucun produit.</p>";}
+  products.forEach((p,i)=>{
+    box.innerHTML += `<div class="product"><span>${p.name} – ${p.price} DH</span>
+    <button onclick="removeProduct(${i})">Supprimer</button></div>`;
+  });
+}
+renderProducts();
+
+// ===== ADD PRODUCT =====
+function addProduct(btn){
+  const name = pName.value.trim();
+  const price = pPrice.value.trim();
+  const img = pImg.value.trim();
+  if(!name || !price || !img){alert("⚠️ Remplissez tous les champs"); return;}
+
+  btn.classList.add("addAnimation");
+  setTimeout(()=>{btn.classList.remove("addAnimation");},400);
+
+  products.push({name,price,img});
+  saveProducts();
+  pName.value=""; pPrice.value=""; pImg.value=""; previewBox.innerHTML="";
+}
+
+// ===== REMOVE =====
+function removeProduct(i){if(confirm("Supprimer ce produit ?")){products.splice(i,1); saveProducts();}}
+
+// ===== PREVIEW =====
+function showPreview(){previewBox.innerHTML = pImg.value.trim()?`<img src="${pImg.value}">`:"";}
+
+// ===== NAV =====
+function logout(){localStorage.removeItem("currentUser"); localStorage.removeItem("loggedIn"); location.href="index.html";}
+function goProfile(){location.href="profile.html";}
+</script>
+
+</body>
+</html>

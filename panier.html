@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Panier – FridoStore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Segoe UI",sans-serif;
+}
+body{
+  background:var(--bg);
+  color:#e5e7eb;
+  min-height:100vh;
+}
+header{
+  background:var(--card);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 20px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.logo{
+  font-size:24px;
+  font-weight:900;
+  color:var(--primary);
+}
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  border:none;
+  padding:8px 14px;
+  border-radius:10px;
+  font-weight:800;
+  cursor:pointer;
+  margin-left:6px;
+}
+.container{
+  max-width:600px;
+  margin:30px auto;
+  background:var(--card);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.5);
+}
+h2{
+  color:var(--primary);
+  text-align:center;
+  margin-bottom:14px;
+}
+.cartItem{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:8px 0;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.cartItem button{
+  background:#ef4444;
+  border:none;
+  padding:6px 10px;
+  border-radius:8px;
+  color:white;
+  font-weight:700;
+  cursor:pointer;
+}
+.cartFooter{
+  margin-top:14px;
+}
+.totalPrice{
+  text-align:right;
+  font-weight:800;
+  margin-bottom:10px;
+}
+.btn{
+  width:100%;
+  padding:12px;
+  border-radius:20px;
+  border:none;
+  font-weight:800;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore</div>
+  <div>
+    <button onclick="goHome()">🏠 Boutique</button>
+    <button onclick="goProfile()">👤 Profil</button>
+  </div>
+</header>
+
+<div class="container">
+  <h2>🛒 Mon Panier</h2>
+  <div id="cartList"></div>
+
+  <div class="cartFooter">
+    <div class="totalPrice" id="totalPrice">Total: 0 DH</div>
+    <button class="btn" onclick="goCheckout()">➡️ Checkout</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+let cartItems = JSON.parse(localStorage.getItem("panier")) || [];
+
+// ===== SECURITY =====
+if(!currentUser){
+  alert("Veuillez vous connecter");
+  location.href = "index.html";
+}
+
+// ===== DISPLAY CART =====
+function displayCart(){
+  const cartListDiv = document.getElementById("cartList");
+  const totalPriceDiv = document.getElementById("totalPrice");
+
+  cartListDiv.innerHTML = "";
+  let total = 0;
+
+  const userCart = cartItems.filter(
+    item => item.user === currentUser.name
+  );
+
+  if(userCart.length === 0){
+    cartListDiv.innerHTML = "<p>Panier vide.</p>";
+    totalPriceDiv.textContent = "Total: 0 DH";
+    return;
+  }
+
+  userCart.forEach((item,index)=>{
+    total += item.price;
+
+    cartListDiv.innerHTML += `
+      <div class="cartItem">
+        <span>${index+1}. ${item.name} - ${item.price} DH</span>
+        <button onclick="removeFromCart(${index})">X</button>
+      </div>
+    `;
+  });
+
+  totalPriceDiv.textContent = `Total: ${total} DH`;
+}
+
+// ===== REMOVE ITEM =====
+function removeFromCart(itemIndex){
+  const userCart = cartItems.filter(
+    item => item.user === currentUser.name
+  );
+
+  const removedItem = userCart[itemIndex];
+  cartItems = cartItems.filter(item => item !== removedItem);
+
+  localStorage.setItem("panier", JSON.stringify(cartItems));
+  displayCart();
+}
+
+// ===== CHECKOUT =====
+function goCheckout(){
+  const userCart = cartItems.filter(
+    item => item.user === currentUser.name
+  );
+
+  if(userCart.length === 0){
+    alert("Panier vide");
+    return;
+  }
+
+  // نخلي غير منتجات المستخدم باش checkout يخدم مزيان
+  localStorage.setItem("panier", JSON.stringify(userCart));
+  location.href = "checkout.html";
+}
+
+// ===== NAV =====
+function goHome(){ location.href="index.html"; }
+function goProfile(){ location.href="profile.html"; }
+
+// INIT
+displayCart();
+</script>
+
+</body>
+</html>

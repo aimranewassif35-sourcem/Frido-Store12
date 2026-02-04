@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>AdminSales – FridoStore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+  --danger:#ef4444;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif;}
+body{background:var(--bg);color:#e5e7eb;}
+
+header{
+  background:#020617;
+  padding:12px 20px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+}
+.logo{font-size:24px;font-weight:900;color:var(--primary);}
+header button{background:linear-gradient(135deg,var(--primary),var(--secondary));border:none;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:6px;}
+
+.container{padding:20px;max-width:1200px;margin:auto;}
+.card{background:var(--card);border-radius:16px;padding:20px;overflow-x:auto;}
+
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);}
+th{color:var(--primary);}
+.deleteBtn{background:var(--danger);border:none;padding:6px 10px;border-radius:8px;color:#fff;cursor:pointer;}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:768px){
+  table, thead, tbody, th, td, tr{
+    display:block;
+  }
+  th{display:none;}
+  td{
+    position:relative;
+    padding-left:50%;
+    text-align:left;
+    border:none;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  td::before{
+    position:absolute;
+    left:10px;
+    width:45%;
+    white-space:nowrap;
+    font-weight:700;
+    color:var(--primary);
+  }
+  td:nth-of-type(1)::before{content:"#";}
+  td:nth-of-type(2)::before{content:"Produit";}
+  td:nth-of-type(3)::before{content:"Prix";}
+  td:nth-of-type(4)::before{content:"Nom";}
+  td:nth-of-type(5)::before{content:"Gmail";}
+  td:nth-of-type(6)::before{content:"Téléphone";}
+  td:nth-of-type(7)::before{content:"Date";}
+  td:nth-of-type(8)::before{content:"Action";}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">📊 AdminSales</div>
+  <button onclick="goHome()">⬅ Retour</button>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>📦 Ventes Confirmées</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Produit</th>
+          <th>Prix</th>
+          <th>Nom</th>
+          <th>Gmail</th>
+          <th>Téléphone</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="salesTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ===== SECURITY =====
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+if(!currentUser || !currentUser.isAdmin){
+  alert("⛔ Accès refusé");
+  window.location.href = "index.html";
+}
+
+// ===== DATA =====
+let allCarts = JSON.parse(localStorage.getItem("allCarts")) || [];
+let ordersList = JSON.parse(localStorage.getItem("orders")) || [];
+
+// ===== ADD NEW ORDERS WITHOUT DUPLICATES =====
+allCarts.forEach(cart=>{
+  if(cart.products && cart.userInfo){
+    cart.products.forEach(product=>{
+      const exists = ordersList.some(o =>
+        o.productName===product.name &&
+        o.userEmail===cart.userInfo.userEmail &&
+        o.orderDate===product.orderDate
+      );
+      if(!exists){
+        ordersList.push({
+          productName: product.name,
+          productPrice: product.price,
+          userName: cart.userInfo.userName,
+          userEmail: cart.userInfo.userEmail,
+          userPhone: cart.userInfo.userPhone,
+          orderDate: new Date().toLocaleString()
+        });
+      }
+    });
+  }
+});
+
+// Update localStorage
+localStorage.setItem("orders", JSON.stringify(ordersList));
+localStorage.removeItem("allCarts");
+
+// ===== DISPLAY =====
+function displaySales(){
+  const salesTable = document.getElementById("salesTable");
+  salesTable.innerHTML = "";
+
+  if(ordersList.length===0){
+    salesTable.innerHTML = "<tr><td colspan='8'>Aucune vente confirmée</td></tr>";
+    return;
+  }
+
+  ordersList.forEach((order,index)=>{
+    salesTable.innerHTML += `
+      <tr>
+        <td>${index+1}</td>
+        <td>${order.productName}</td>
+        <td>${order.productPrice} DH</td>
+        <td>${order.userName}</td>
+        <td>${order.userEmail}</td>
+        <td>${order.userPhone}</td>
+        <td>${order.orderDate}</td>
+        <td><button class="deleteBtn" onclick="deleteOrder(${index})">Supprimer</button></td>
+      </tr>
+    `;
+  });
+}
+
+// ===== DELETE =====
+function deleteOrder(orderIndex){
+  if(!confirm("Supprimer cette vente ?")) return;
+  ordersList.splice(orderIndex,1);
+  localStorage.setItem("orders", JSON.stringify(ordersList));
+  displaySales();
+}
+
+// ===== NAV =====
+function goHome(){window.location.href="index.html";}
+
+// ===== INIT =====
+displaySales();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Profil – Frido Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+
+body{
+  background:var(--bg);
+  color:#e5e7eb;
+  min-height:100vh;
+}
+
+header{
+  background:#020617;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 20px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  position: sticky;
+  top:0;
+  z-index:1000;
+}
+
+.logo{
+  font-size:24px;
+  font-weight:900;
+  color:var(--primary);
+}
+
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+  border:none;
+  padding:8px 14px;
+  border-radius:10px;
+  font-weight:800;
+  cursor:pointer;
+  margin-left:6px;
+  transition:all .2s ease;
+}
+header button:active{transform:scale(1.1);}
+
+.container{
+  max-width:500px;
+  margin:30px auto;
+  background:var(--card);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.5);
+  text-align:center;
+}
+
+.profileImage{
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  object-fit:cover;
+  margin-bottom:14px;
+  border:3px solid var(--primary);
+  cursor:pointer;
+}
+
+h2{
+  color:var(--primary);
+  margin-bottom:6px;
+}
+
+p{
+  opacity:.8;
+  margin-bottom:14px;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin-bottom:12px;
+  border-radius:12px;
+  border:none;
+  background:#1e293b;
+  color:white;
+}
+
+.btn{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:20px;
+  border:none;
+  font-weight:800;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;
+  margin-bottom:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore</div>
+  <div>
+    <button onclick="GoHome()">🏠 Boutique</button>
+    <button onclick="Logout()">🔒 Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <a id="ProfileLink" href="#" target="_blank">
+    <img id="ProfileImage" class="profileImage"
+         src="https://via.placeholder.com/150" alt="Photo profil">
+  </a>
+
+  <h2 id="UserNameDisplay">Nom utilisateur</h2>
+  <p id="UserEmailDisplay">email@example.com</p>
+
+  <input id="UserNameInput" type="text" placeholder="Modifier nom">
+  <input id="UserEmailInput" type="email" placeholder="Modifier email">
+  <input id="ProfilePhotoInput" type="text" placeholder="Lien image profile">
+
+  <button class="btn" onclick="UpdateProfile()">💾 Sauvegarder Profil</button>
+</div>
+
+<script>
+// ---------- DATA ----------
+let CurrentUser = JSON.parse(localStorage.getItem("currentUser"));
+let UsersList = JSON.parse(localStorage.getItem("users")) || [];
+
+// ---------- INIT ----------
+if(!CurrentUser){
+  alert("🔒 Veuillez vous connecter");
+  location.href="index.html";
+}else{
+  UserNameDisplay.innerText = CurrentUser.name;
+  UserEmailDisplay.innerText = CurrentUser.email || "";
+  UserNameInput.value = CurrentUser.name;
+  UserEmailInput.value = CurrentUser.email || "";
+  ProfilePhotoInput.value = CurrentUser.photo || "";
+
+  if(CurrentUser.photo){
+    ProfileImage.src = CurrentUser.photo;
+    ProfileLink.href = CurrentUser.photo;
+  }
+}
+
+// ---------- PROFILE ----------
+function UpdateProfile(){
+  let NewName = UserNameInput.value.trim();
+  let NewEmail = UserEmailInput.value.trim();
+  let NewPhoto = ProfilePhotoInput.value.trim();
+
+  if(!NewName || !NewEmail){
+    alert("❌ Remplissez tous les champs");
+    return;
+  }
+
+  CurrentUser.name = NewName;
+  CurrentUser.email = NewEmail;
+  CurrentUser.photo = NewPhoto || "https://via.placeholder.com/150";
+
+  let index = UsersList.findIndex(u => u.email === CurrentUser.email);
+  if(index !== -1){
+    UsersList[index] = CurrentUser;
+    localStorage.setItem("users", JSON.stringify(UsersList));
+  }
+
+  localStorage.setItem("currentUser", JSON.stringify(CurrentUser));
+
+  UserNameDisplay.innerText = CurrentUser.name;
+  UserEmailDisplay.innerText = CurrentUser.email;
+  ProfileImage.src = CurrentUser.photo;
+  ProfileLink.href = CurrentUser.photo;
+
+  alert("✅ Profil mis à jour");
+}
+
+// ---------- NAV ----------
+function GoHome(){ location.href="index.html"; }
+function Logout(){
+  localStorage.removeItem("loggedIn");
+  localStorage.removeItem("currentUser");
+  location.href="index.html";
+}
+</script>
+
+</body>
+</html>

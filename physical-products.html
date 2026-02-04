@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Physical Products – Frido Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif;}
+body{background:var(--bg);color:#e5e7eb;}
+header{
+  background:#020617;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.logo{font-size:24px;font-weight:900;color:var(--primary);}
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;border:none;padding:8px 14px;border-radius:10px;
+  font-weight:800;cursor:pointer;margin:4px;
+}
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;padding:30px 20px;
+}
+.card{
+  background:var(--card);
+  border-radius:16px;padding:16px;
+  border:1px solid rgba(255,255,255,.08);
+}
+.card img{width:100%;height:140px;object-fit:cover;border-radius:12px;}
+.card h3{color:var(--primary);margin:10px 0 5px;}
+.card strong{display:block;margin:5px 0;}
+.card button{
+  width:100%;margin-top:8px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  border:none;padding:8px;border-radius:18px;
+  font-weight:800;cursor:pointer;
+}
+.modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.8);
+  justify-content:center;align-items:center;
+}
+.modalBox{
+  background:var(--card);
+  padding:20px;border-radius:16px;
+  width:320px;
+}
+.modalBox input{
+  width:100%;padding:10px;margin:6px 0;
+  border-radius:10px;border:none;
+  background:#1e293b;color:white;
+}
+.modalBox button{
+  width:100%;padding:10px;
+  background:var(--primary);
+  border:none;border-radius:12px;
+  font-weight:800;
+}
+.closeBtn{text-align:center;margin-top:8px;color:red;cursor:pointer;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore</div>
+  <div>
+    <button id="loginBtnHeader" onclick="openLoginModal()">Connexion</button>
+    <button id="registerBtnHeader" onclick="openRegisterModal()">Créer compte</button>
+    <button id="adminPhysicalBtn" style="display:none" onclick="goAdminPhysical()">⚙️ Admin</button>
+    <a href="panier.html"><button id="cartBtn">🛒 Panier (0)</button></a>
+  </div>
+</header>
+
+<div class="products" id="PhysicalProductsList"></div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+  <div class="modalBox">
+    <h3>Connexion</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Mot de passe">
+    <button onclick="loginUser()">Se connecter</button>
+    <div class="closeBtn" onclick="closeModals()">Fermer</div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div class="modal" id="registerModal">
+  <div class="modalBox">
+    <h3>Créer compte</h3>
+    <input id="regName" placeholder="Nom">
+    <input id="regEmail" placeholder="Email">
+    <input id="regPassword" type="password" placeholder="Mot de passe">
+    <button onclick="registerUser()">Créer</button>
+    <div class="closeBtn" onclick="closeModals()">Fermer</div>
+  </div>
+</div>
+
+<script>
+// ========= DATA =========
+let physicalProducts = JSON.parse(localStorage.getItem("physicalProducts")) || [];
+let cartItems = JSON.parse(localStorage.getItem("panier")) || [];
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+// ========= DISPLAY =========
+function displayPhysicalProducts(){
+  const list = document.getElementById("PhysicalProductsList");
+  list.innerHTML = "";
+
+  if(physicalProducts.length === 0){
+    list.innerHTML = "<p style='text-align:center;opacity:.6'>Aucun produit disponible</p>";
+    return;
+  }
+
+  physicalProducts.forEach(p=>{
+    list.innerHTML += `
+      <div class="card">
+        <img src="${p.img || 'https://via.placeholder.com/200'}">
+        <h3>${p.name}</h3>
+        <strong>${p.price} DH</strong>
+        <button onclick="addToCart('${p.id}','${p.name}',${p.price},this)">
+          Ajouter au panier
+        </button>
+      </div>`;
+  });
+}
+
+// ========= CART =========
+function updateCartCount(){
+  const count = cartItems.filter(i=>i.user===currentUser?.name).length;
+  document.getElementById("cartBtn").innerText = `🛒 Panier (${count})`;
+}
+
+function addToCart(id,name,price,btn){
+  if(!currentUser){
+    alert("🔒 Veuillez vous connecter");
+    return;
+  }
+  cartItems.push({id,name,price,user:currentUser.name});
+  localStorage.setItem("panier",JSON.stringify(cartItems));
+  updateCartCount();
+  btn.textContent="✓ Ajouté";
+  setTimeout(()=>btn.textContent="Ajouter au panier",700);
+}
+
+// ========= AUTH =========
+function registerUser(){
+  const user = {
+    name:regName.value,
+    email:regEmail.value,
+    password:regPassword.value,
+    isAdmin:false
+  };
+  users.push(user);
+  localStorage.setItem("users",JSON.stringify(users));
+  localStorage.setItem("currentUser",JSON.stringify(user));
+  location.reload();
+}
+
+function loginUser(){
+  const user = users.find(
+    u=>u.email===loginEmail.value && u.password===loginPassword.value
+  );
+  if(!user){ alert("❌ Erreur login"); return; }
+  localStorage.setItem("currentUser",JSON.stringify(user));
+  location.reload();
+}
+
+// ========= UI =========
+function openLoginModal(){loginModal.style.display="flex";}
+function openRegisterModal(){registerModal.style.display="flex";}
+function closeModals(){loginModal.style.display="none";registerModal.style.display="none";}
+function goAdminPhysical(){location.href="admin-physical-products.html";}
+
+// ========= INIT =========
+displayPhysicalProducts();
+updateCartCount();
+
+if(currentUser){
+  loginBtnHeader.style.display="none";
+  registerBtnHeader.style.display="none";
+  if(currentUser.isAdmin) adminPhysicalBtn.style.display="inline-block";
+}
+</script>
+
+</body>
+</html>

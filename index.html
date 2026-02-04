@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Frido Store – Digital Products</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+body{background:var(--bg);color:#e5e7eb;}
+
+header{
+  background:#020617;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.logo{font-size:24px;font-weight:900;color:var(--primary);}
+header button{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#020617;border:none;padding:8px 14px;border-radius:10px;
+  font-weight:800;cursor:pointer;margin:4px;
+}
+.hero{
+  background:radial-gradient(circle at top,var(--secondary),#020617 70%);
+  text-align:center;padding:80px 20px;
+}
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;padding:30px 20px;
+}
+.card{
+  background:var(--card);
+  border-radius:16px;padding:16px;
+  border:1px solid rgba(255,255,255,.08);
+  position:relative;
+}
+.card img{width:100%;height:140px;object-fit:cover;border-radius:12px;}
+.badge{
+  position:absolute;top:10px;right:10px;
+  background:var(--primary);color:#020617;
+  padding:4px 12px;border-radius:20px;
+  font-size:12px;font-weight:800;
+}
+.card h3{color:var(--primary);margin:10px 0 5px;}
+.card strong{display:block;margin:5px 0;}
+.card button{
+  width:100%;margin-top:8px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  border:none;padding:8px;border-radius:18px;
+  font-weight:800;cursor:pointer;
+}
+.modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.8);
+  justify-content:center;align-items:center;
+}
+.modalBox{
+  background:var(--card);
+  padding:20px;border-radius:16px;
+  width:320px;
+}
+.modalBox input{
+  width:100%;padding:10px;margin:6px 0;
+  border-radius:10px;border:none;
+  background:#1e293b;color:white;
+}
+.modalBox button{
+  width:100%;padding:10px;
+  background:var(--primary);
+  border:none;border-radius:12px;
+  font-weight:800;
+}
+.closeBtn{text-align:center;margin-top:8px;color:red;cursor:pointer;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">FridoStore12</div>
+  <div>
+    <button id="loginBtnHeader" onclick="openLoginModal()">Connexion</button>
+    <button id="registerBtnHeader" onclick="openRegisterModal()">Créer compte</button>
+
+    <!-- ADMIN -->
+    <button id="adminBtn" style="display:none" onclick="goAdmin()">⚙️ Admin</button>
+    <button id="adminSalesBtn" style="display:none" onclick="goAdminSales()">📊 Admin Sales</button>
+
+    <button id="profileBtn" style="display:none" onclick="goProfile()">👤 Profil</button>
+
+    <a href="physical-products.html">
+      <button>🛍 Produits Physiques</button>
+    </a>
+
+    <!-- ✅ CART -->
+    <button id="cartBtn" onclick="goToPanier()">🛒 Panier (0)</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Digital Products Premium</h1>
+  <p>Accès immédiat après paiement</p>
+</section>
+
+<div class="products" id="digitalProductsList"></div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+  <div class="modalBox">
+    <h3>Connexion</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Mot de passe">
+    <button onclick="loginUser()">Se connecter</button>
+    <div class="closeBtn" onclick="closeModals()">Fermer</div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div class="modal" id="registerModal">
+  <div class="modalBox">
+    <h3>Créer compte</h3>
+    <input id="regName" placeholder="Nom">
+    <input id="regEmail" placeholder="Email">
+    <input id="regPassword" type="password" placeholder="Mot de passe">
+    <button onclick="registerUser()">Créer</button>
+    <div class="closeBtn" onclick="closeModals()">Fermer</div>
+  </div>
+</div>
+
+<script>
+// ========= DATA =========
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let cartItems = JSON.parse(localStorage.getItem("panier")) || [];
+let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+// ========= PRODUCTS =========
+function displayDigitalProducts(){
+  const list = document.getElementById("digitalProductsList");
+  const products = JSON.parse(localStorage.getItem("products")) || [];
+  list.innerHTML = "";
+
+  products.forEach(p=>{
+    list.innerHTML += `
+      <div class="card">
+        <span class="badge">DIGITAL</span>
+        <img src="${p.img || 'https://via.placeholder.com/200'}">
+        <h3>${p.name}</h3>
+        <strong>${p.price} DH</strong>
+        <button onclick="addToCart('${p.name}',${p.price})">
+          Ajouter au panier
+        </button>
+      </div>`;
+  });
+}
+
+// ========= CART =========
+function updateCartCount(){
+  if(currentUser){
+    const userCart = cartItems.filter(item => item.user === currentUser.name);
+    document.getElementById("cartBtn").innerText = `🛒 Panier (${userCart.length})`;
+  } else {
+    document.getElementById("cartBtn").innerText = `🛒 Panier (0)`;
+  }
+}
+
+function addToCart(name, price){
+  if(!currentUser){
+    alert("🔒 Veuillez vous connecter");
+    return;
+  }
+
+  cartItems.push({
+    user: currentUser.name,
+    name: name,
+    price: price
+  });
+  localStorage.setItem("panier", JSON.stringify(cartItems));
+  updateCartCount();
+  alert("✅ Produit ajouté au panier");
+}
+
+// ========= AUTH =========
+function registerUser(){
+  users.push({
+    name:regName.value,
+    email:regEmail.value,
+    password:regPassword.value,
+    isAdmin:false
+  });
+  localStorage.setItem("users",JSON.stringify(users));
+  alert("Compte créé");
+  closeModals();
+}
+
+function loginUser(){
+  const user = users.find(
+    u=>u.email===loginEmail.value && u.password===loginPassword.value
+  );
+  if(!user){alert("Erreur login");return;}
+  localStorage.setItem("currentUser",JSON.stringify(user));
+  currentUser = user;
+  updateCartCount();
+  closeModals();
+}
+
+// ========= UI =========
+function openLoginModal(){loginModal.style.display="flex";}
+function openRegisterModal(){registerModal.style.display="flex";}
+function closeModals(){
+  loginModal.style.display="none";
+  registerModal.style.display="none";
+}
+
+function goAdmin(){location.href="admin.html";}
+function goAdminSales(){location.href="admin-sales.html";}
+function goProfile(){location.href="profile.html";}
+function goToPanier(){location.href="panier.html";}
+
+// ========= INIT =========
+displayDigitalProducts();
+updateCartCount();
+
+if(currentUser){
+  loginBtnHeader.style.display="none";
+  registerBtnHeader.style.display="none";
+  profileBtn.style.display="inline-block";
+
+  if(currentUser.isAdmin){
+    adminBtn.style.display="inline-block";
+    adminSalesBtn.style.display="inline-block";
+  }
+}
+</script>
+
+</body>
+</html>

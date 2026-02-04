@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel – Frido Store Physical</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --primary:#38f8d4;
+  --secondary:#2CB1A0;
+  --bg:#0f172a;
+  --card:#020617;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif;}
+body{background:var(--bg);color:#e5e7eb;padding:40px;}
+header{background:#020617;padding:16px 40px;display:flex;justify-content:space-between;align-items:center;border-radius:16px;margin-bottom:40px;}
+header button{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#020617;border:none;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer;transition:all .2s ease;}
+header button:active{transform:scale(1.1);}
+.logo{font-size:26px;font-weight:900;color:var(--primary);}
+.container{max-width:1100px;margin:auto;}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:25px;margin-bottom:30px;}
+.card h2{color:var(--primary);margin-bottom:20px;}
+input{width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:none;outline:none;}
+.addBtn{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#020617;border:none;padding:10px;border-radius:12px;font-weight:900;cursor:pointer;width:100%;transition: transform 0.2s ease;}
+.addBtn.addAnimation{animation:bounceAdd 0.4s ease forwards;}
+@keyframes bounceAdd{0%{transform: scale(1);}50%{transform: scale(1.2);}100%{transform: scale(1);}}
+.product{display:flex;justify-content:space-between;align-items:center;background:#020617;padding:14px;border-radius:12px;margin-bottom:10px;}
+.product span{color:var(--primary);font-weight:700;}
+.product button{background:red;border:none;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;}
+.previewBox{text-align:center;margin-top:10px;}
+.previewBox img{max-width:200px;border-radius:12px;margin-top:8px;border:1px solid rgba(255,255,255,.1);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FridoStore – Admin Physical</div>
+  <div style="display:flex;gap:10px">
+    <button id="profileBtn" onclick="goProfile()">👤 Profil</button>
+    <button id="logoutBtn" onclick="logoutUser()">🚪 Déconnexion</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>➕ Ajouter un produit physique</h2>
+    <input id="productName" placeholder="Nom du produit">
+    <input id="productPrice" type="number" placeholder="Prix (DH)">
+    <input id="productImg" placeholder="Lien direct image" oninput="showImagePreview()">
+    <div class="previewBox" id="imagePreviewBox"></div>
+    <button class="addBtn" onclick="addPhysicalProduct(this)">Ajouter</button>
+  </div>
+
+  <div class="card">
+    <h2>📦 Produits physiques existants</h2>
+    <div id="physicalProductList"></div>
+  </div>
+</div>
+
+<script>
+// ===== SECURITY =====
+let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+if(!currentUser || currentUser.email!=="aimranewassif35@gmail.com"){
+  alert("⛔ Accès refusé");
+  location.href="index.html";
+}
+
+// ===== PHYSICAL PRODUCTS DATA =====
+let physicalProducts = JSON.parse(localStorage.getItem("physicalProducts")) || [];
+
+// ===== RENDER PRODUCTS =====
+function renderPhysicalProducts(){
+  const listBox = document.getElementById("physicalProductList");
+  listBox.innerHTML = "";
+  if(physicalProducts.length === 0){
+    listBox.innerHTML = "<p>Aucun produit.</p>";
+    return;
+  }
+  physicalProducts.forEach((product, index)=>{
+    listBox.innerHTML += `
+    <div class="product">
+      <span>${product.name} – ${product.price} DH</span>
+      <button onclick="removePhysicalProduct(${index})">Supprimer</button>
+    </div>`;
+  });
+}
+renderPhysicalProducts();
+
+// ===== SAVE PRODUCTS =====
+function savePhysicalProducts(){
+  localStorage.setItem("physicalProducts", JSON.stringify(physicalProducts));
+  renderPhysicalProducts();
+}
+
+// ===== ADD PRODUCT =====
+function addPhysicalProduct(btn){
+  const name = productName.value.trim();
+  const price = productPrice.value.trim();
+  const img = productImg.value.trim();
+  if(!name || !price || !img){ alert("⚠️ Remplissez tous les champs"); return; }
+
+  btn.classList.add("addAnimation");
+  setTimeout(()=>btn.classList.remove("addAnimation"),400);
+
+  physicalProducts.push({name, price, img});
+  savePhysicalProducts();
+  productName.value=""; productPrice.value=""; productImg.value=""; imagePreviewBox.innerHTML="";
+}
+
+// ===== REMOVE PRODUCT =====
+function removePhysicalProduct(index){
+  if(confirm("Supprimer ce produit ?")){
+    physicalProducts.splice(index,1);
+    savePhysicalProducts();
+  }
+}
+
+// ===== IMAGE PREVIEW =====
+function showImagePreview(){
+  imagePreviewBox.innerHTML = productImg.value.trim() ? `<img src="${productImg.value}">` : "";
+}
+
+// ===== NAVIGATION =====
+function logoutUser(){
+  localStorage.removeItem("currentUser");
+  localStorage.removeItem("loggedIn");
+  location.href="index.html";
+}
+
+function goProfile(){ location.href="profile.html"; }
+
+</script>
+</body>
+</html>
